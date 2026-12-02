@@ -224,7 +224,8 @@ self.onmessage = (event) => {
     const fn = instance.exports[name];
     if (typeof fn !== 'function') throw new Error('Export is not callable');
     const args = params.map((type, i) => type === 'i64' ? BigInt(event.data.args[i]) : event.data.args[i]);
-    const out = results.length === 0 ? [] : results.length === 1 ? [fn(...args)] : fn(...args);
+    const invoked = fn(...args);
+    const out = results.length === 0 ? [] : results.length === 1 ? [invoked] : invoked;
     self.postMessage({ ok: true, values: out.map((v, i) => ({ type: results[i], display: typeof v === 'bigint' ? String(v) + 'n' : String(v) })) });
   } catch (error) {
     self.postMessage({ ok: false, error: String((error && error.message) || error) });

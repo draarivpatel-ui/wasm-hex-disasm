@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import {
   sha256, sectionMap, functionNames, callGraph, auditModule, sandboxPlan, marshalArgs,
@@ -417,6 +418,18 @@ test('runExport marks native traps as trapped failures', () => {
   const result = runExport(mod, 'run', []);
   assert.equal(result.ok, false);
   assert.equal(result.trapped, true);
+});
+test('the exact worker source invokes zero-result exports and reports their traps', () => {
+  const mod = parseModule(functionModule([0x00], { params: [], results: [] }));
+  const replies = [];
+  const sandbox = { self: {}, Uint8Array, WebAssembly, BigInt, Error, String };
+  vm.createContext(sandbox);
+  vm.runInContext(WORKER_RUNNER_SOURCE, sandbox);
+  sandbox.self.postMessage = (message) => replies.push(message);
+  sandbox.self.onmessage({ data: { bytes: mod.bytes, name: 'run', params: [], results: [], args: [] } });
+  assert.equal(replies.length, 1);
+  assert.equal(replies[0].ok, false);
+  assert.match(replies[0].error, /unreachable/);
 });
 test('runExport returns every result of a multi-value function', () => {
   const mod = parseModule(functionModule([0x20, 0, 0x20, 1], { params: [0x7f, 0x7f], results: [0x7f, 0x7f] }));
