@@ -2,7 +2,7 @@
 
 A local binary inspector, bounded LEB128 decoder, text disassembler, call graph renderer, capability auditor, sandboxed export runner and integer execution tracer. The module is parsed before native validation, and inspection never instantiates a module or invokes imported host functions.
 
-**Live demo:** [https://aariv.me/wasm-hex-disasm/](https://aariv.me/wasm-hex-disasm/)
+**Live demo:** [https://aariv.xyz/wasm-hex-disasm/](https://aariv.xyz/wasm-hex-disasm/)
 
 ## Workbench
 
