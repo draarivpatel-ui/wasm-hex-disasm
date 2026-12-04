@@ -9,14 +9,13 @@ WebAssembly Hex Disassembler turns an opaque `.wasm` binary into an inspectable 
 - Live Demo: [https://aariv.xyz/wasm-hex-disasm/](https://aariv.xyz/wasm-hex-disasm/)
 - Repository: [https://github.com/draarivpatel-ui/wasm-hex-disasm](https://github.com/draarivpatel-ui/wasm-hex-disasm)
 
-## 60-second judge demo script
+## 30-second judge demo script
 
-1. **0:00-0:08** Open the live demo. The page loads the integer addition demonstration and immediately shows the summary, sections, byte view, section map, call graph and capability audit.
-2. **0:08-0:18** In **Demonstration**, choose **Loop and branch**, then click **Load demonstration**. Point out that the exported function and parameter fields refresh for the `sum` module.
-3. **0:18-0:30** Click a row in **Sections and offsets**. The matching bytes highlight in **Bytes**, while the proportional **Section map**, static **Call graph** and **Capability audit** show how the module is arranged and what host capabilities it uses.
-4. **0:30-0:42** In **Integer execution**, keep **Parameters as an integer array** at `[10]` and click **Run trace**. The trace reports the result `55`; drag the **Instruction** slider to inspect the operand stack and local values before and after real instructions.
-5. **0:42-0:50** In **Sandboxed runner**, click **Run in sandbox**. The same zero-import integer export executes in a dedicated worker with an empty import object and a 1500 ms budget.
-6. **0:50-1:00** In **Report and self-tests**, click **Download JSON report**, **Copy share link** and **Run self-tests**. The report carries the module SHA-256 fingerprint, and the self-test list reports the in-page verification results without network access.
+1. **0:00-0:05** Open the live demo and read the one-sentence problem statement above the fold. It frames who is hurt by opaque binaries and what the inspector computes before trust.
+2. **0:05-0:10** Click **Run 30s Judge Demo**. The button loads the loop-and-branch module, drives the real parser and integer tracer, and asks the sandboxed worker to execute the same export.
+3. **0:10-0:18** Read the live proof card. It reports the computed byte count, section count, function graph size, instruction count, result, audit counts and SHA-256 prefix rather than a canned answer.
+4. **0:18-0:25** Drag the **Instruction** slider in **Integer execution**. The operand stack and local values change at real decoded instructions for the `sum` trace.
+5. **0:25-0:30** Point to **Sandboxed runner**, **Capability audit** and the byte map. The worker result, zero-import verdict and proportional section layout all come from the same local module bytes without network access.
 
 ## Inspiration
 

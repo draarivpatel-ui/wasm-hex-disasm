@@ -8,6 +8,7 @@ A local binary inspector, bounded LEB128 decoder, text disassembler, call graph 
 
 ## Workbench
 
+- Press **Run 30s Judge Demo** above the fold to load the loop-and-branch module, execute its integer trace, corroborate it in the sandbox worker and display computed proof metrics in a live card.
 - Load a local binary, paste hexadecimal byte pairs or choose one of three valid demonstration modules.
 - Inspect actual section sizes and offsets, decoded signed and unsigned integers, and byte-aligned hexadecimal rows.
 - See a proportional byte map across every region (header, type, import, function, table, memory, global, export, start, element, code, data, data count and custom) and select a segment to highlight its real bytes.
@@ -39,7 +40,7 @@ npm test
 python3 -m http.server 8000
 ```
 
-Open the server URL. The ES module page requires a static server. All input stays local, and fonts are self hosted with their licenses in `fonts/OFL.txt`. The test suite holds 341 checks covering decoder boundaries, parser regressions, native execution parity, the analysis engine, reporting, share links and the mounted controller.
+Open the server URL. The ES module page requires a static server. All input stays local, and fonts are self hosted with their licenses in `fonts/OFL.txt`. The test suite holds 343 checks covering decoder boundaries, parser regressions, native execution parity, the analysis engine, reporting, share links, judge proof behavior and the mounted controller.
 
 ## Files
 

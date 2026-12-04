@@ -122,6 +122,7 @@ export function mount(doc, win) {
     state.runVersion++;
     state.module = null; state.wat = ''; state.trace = null; state.plan = null; state.fingerprint = '';
     for (const id of clearable) $(id).textContent = '';
+    $('judge-proof').textContent = 'No judge run yet. Press Run 30s Judge Demo to compute a fresh proof.';
     $('trace-function').textContent = '';
     $('run-function').textContent = '';
     $('trace-run').disabled = true; $('wat-copy').disabled = true;
@@ -273,7 +274,86 @@ export function mount(doc, win) {
       status('Saved ' + name + '.');
     } catch { status('File download is unavailable in this environment.', true); }
   }
+  function performTrace() {
+    if (!state.module) return null;
+    try {
+      const args = JSON.parse($('trace-args').value);
+      if (!Array.isArray(args)) throw new Error('Parameters must be a JSON array of integers');
+      const trace = traceFunction(state.module, $('trace-function').value, args, { maxSteps: Number($('trace-limit').value) });
+      state.trace = trace;
+      $('trace-view').textContent = trace.ok ? 'Result ' + JSON.stringify(trace.results) + '. Executed ' +
+        trace.events.length + ' instructions.' : 'Stopped after ' + trace.events.length + ' instructions. ' + trace.error;
+      $('trace-step').max = String(Math.max(1, trace.events.length));
+      $('trace-step').value = '1'; $('trace-step').disabled = !trace.events.length;
+      renderStep();
+      status(trace.ok ? 'Integer trace completed.' : trace.error, !trace.ok);
+      return trace;
+    } catch (error) { state.trace = null; $('trace-view').textContent = ''; $('step-state').textContent = '';
+      $('trace-step').disabled = true; $('step-number').textContent = '0'; status(error.message, true); return null; }
+  }
+  async function performSandboxRun(cand, raw) {
+    if (!state.module || !state.plan) return null;
+    $('run-result').textContent = 'Running ' + cand.name + ' in the sandbox worker.';
+    const version = state.requestVersion;
+    const runVersion = ++state.runVersion;
+    $('run-export').disabled = true;
+    try {
+      const result = await executeExport(cand, raw);
+      if (version !== state.requestVersion || runVersion !== state.runVersion) return null;
+      $('run-result').textContent = result.ok
+        ? cand.name + '(' + raw.map((v) => JSON.stringify(v)).join(', ') + ') returned ' +
+          result.results.map((r) => r.display).join(', ') + '.'
+        : 'Stopped: ' + result.error;
+      status(result.ok ? 'Sandboxed execution returned.' : result.error, !result.ok);
+      return result;
+    } finally {
+      if (version === state.requestVersion && runVersion === state.runVersion && state.plan) {
+        $('run-export').disabled = !state.plan.candidates.some((c) => c.runnable);
+      }
+    }
+  }
+  async function runJudgeDemo() {
+    const kind = 'sum';
+    const args = [10];
+    if (!load(demoModule(kind), 'the judge loop-and-branch demonstration') || !state.module) {
+      $('judge-proof').textContent = 'The judge demo could not load its bundled module.';
+      return;
+    }
+    const version = state.requestVersion;
+    $('demo-select').value = kind;
+    $('trace-function').value = kind;
+    $('run-function').value = kind;
+    $('trace-args').value = JSON.stringify(args);
+    $('run-args').value = JSON.stringify(args);
+    $('trace-limit').value = '2000';
+    $('judge-proof').textContent = 'Running the real parser, integer tracer and sandbox worker on the loop-and-branch module.';
+    const trace = performTrace();
+    if (!trace) {
+      $('judge-proof').textContent = 'The judge demo stopped before a trace could be produced.';
+      return;
+    }
+    const cand = state.plan ? state.plan.candidates.find((c) => c.name === kind && c.runnable) : null;
+    const sandbox = cand ? await performSandboxRun(cand, args) : null;
+    if (version !== state.requestVersion || !state.module) return;
+    const mod = state.module;
+    const graph = callGraph(mod);
+    const audit = auditModule(mod, state.fingerprint);
+    const resultText = trace.results.length ? trace.results.map((v) => JSON.stringify(v)).join(', ') : 'no result';
+    const callText = kind + '(' + args.join(', ') + ')';
+    const verdict = trace.ok && mod.nativeValid === true ? 'PASS' : 'REVIEW';
+    let proof = verdict + ': parsed ' + mod.bytes.length + ' bytes into ' + mod.sections.length + ' sections and ' +
+      graph.nodes.length + ' function node' + (graph.nodes.length === 1 ? '' : 's') + '; traced ' + callText + ' through ' +
+      trace.events.length + ' real instructions to ' + resultText + '; audit recorded ' + mod.imports.length +
+      ' host imports, ' + audit.counts.flags + ' capability flags and ' + audit.counts.notices + ' notices; SHA-256 starts ' +
+      state.fingerprint.slice(0, 16) + '.';
+    if (sandbox) proof += ' Sandbox worker ' + (sandbox.ok ? 'returned ' + sandbox.results.map((r) => r.display).join(', ') : 'stopped: ' + sandbox.error) + '.';
+    else if (cand) proof += ' Sandbox worker did not report because a newer module or run replaced this proof.';
+    else proof += ' No runnable sandbox export was available.';
+    $('judge-proof').textContent = proof;
+    status(trace.ok ? 'Judge demo completed with computed proof.' : 'Judge demo stopped at the tracer limit.', !trace.ok);
+  }
   const demoArgs = { add: '[2,3]', sum: '[10]', select: '[1]' };
+  $('judge-demo-run').addEventListener('click', runJudgeDemo);
   $('demo-load').addEventListener('click', () => {
     const kind = $('demo-select').value;
     load(demoModule(kind), kind + ' demonstration');
@@ -317,22 +397,7 @@ export function mount(doc, win) {
   $('section-map-body').addEventListener('click', rangePick);
   $('trace-function').addEventListener('change', resetArguments);
   $('run-function').addEventListener('change', resetRunArgs);
-  $('trace-run').addEventListener('click', () => {
-    if (!state.module) return;
-    try {
-      const args = JSON.parse($('trace-args').value);
-      if (!Array.isArray(args)) throw new Error('Parameters must be a JSON array of integers');
-      const trace = traceFunction(state.module, $('trace-function').value, args, { maxSteps: Number($('trace-limit').value) });
-      state.trace = trace;
-      $('trace-view').textContent = trace.ok ? 'Result ' + JSON.stringify(trace.results) + '. Executed ' +
-        trace.events.length + ' instructions.' : 'Stopped after ' + trace.events.length + ' instructions. ' + trace.error;
-      $('trace-step').max = String(Math.max(1, trace.events.length));
-      $('trace-step').value = '1'; $('trace-step').disabled = !trace.events.length;
-      renderStep();
-      status(trace.ok ? 'Integer trace completed.' : trace.error, !trace.ok);
-    } catch (error) { state.trace = null; $('trace-view').textContent = ''; $('step-state').textContent = '';
-      $('trace-step').disabled = true; $('step-number').textContent = '0'; status(error.message, true); }
-  });
+  $('trace-run').addEventListener('click', () => { performTrace(); });
   $('run-export').addEventListener('click', async () => {
     if (!state.module || !state.plan) return;
     const cand = state.plan.candidates.find((c) => c.name === $('run-function').value);
@@ -341,23 +406,7 @@ export function mount(doc, win) {
     let raw;
     try { raw = JSON.parse($('run-args').value); }
     catch { status('Parameters must be a JSON array', true); return; }
-    $('run-result').textContent = 'Running ' + cand.name + ' in the sandbox worker.';
-    const version = state.requestVersion;
-    const runVersion = ++state.runVersion;
-    $('run-export').disabled = true;
-    try {
-      const result = await executeExport(cand, raw);
-      if (version !== state.requestVersion || runVersion !== state.runVersion) return;
-      $('run-result').textContent = result.ok
-        ? cand.name + '(' + raw.map((v) => JSON.stringify(v)).join(', ') + ') returned ' +
-          result.results.map((r) => r.display).join(', ') + '.'
-        : 'Stopped: ' + result.error;
-      status(result.ok ? 'Sandboxed execution returned.' : result.error, !result.ok);
-    } finally {
-      if (version === state.requestVersion && runVersion === state.runVersion && state.plan) {
-        $('run-export').disabled = !state.plan.candidates.some((c) => c.runnable);
-      }
-    }
+    await performSandboxRun(cand, raw);
   });
   $('trace-step').addEventListener('input', renderStep);
   $('wat-copy').addEventListener('click', async () => {

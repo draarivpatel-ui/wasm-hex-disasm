@@ -67,6 +67,14 @@ const callModule = moduleBytes(
   section(10, [3].concat(uleb(7), [0, 0x10, 0, 0x1a, 0x10, 2, 0x0b])
     .concat(uleb(4), [0, 0x10, 0, 0x0b], uleb(4), [0, 0x41, 9, 0x0b])));
 
+test('Above-fold framing and judge controls use explicit accessible wiring', () => {
+  const beforeBench = html.slice(0, html.indexOf('<section class="input-bench"'));
+  assert.match(beforeBench, /class="problem-statement"/);
+  assert.match(beforeBench, /<button type="button" id="judge-demo-run">Run 30s Judge Demo<\/button>/);
+  assert.match(beforeBench, /id="judge-proof"[^>]*aria-live="polite"/);
+  assert.match(beforeBench, /aria-atomic="true"/);
+});
+
 test('Boot fills the section map, call graph, audit, fingerprint and runner', () => {
   const { app, nodes } = mounted();
   assert.equal(app.state.module.nativeValid, true);
@@ -155,6 +163,20 @@ test('Sandboxed runner returns a real result through the worker path', async () 
   await nodes['run-export'].emit('click');
   assert.match(nodes['run-result'].textContent, /add\(2, 3\) returned 5/);
   assert.match(nodes.status.textContent, /Sandboxed execution returned/);
+});
+
+test('Judge demo button drives the real tracer and sandbox proof', async () => {
+  const { app, nodes } = mounted();
+  await nodes['judge-demo-run'].emit('click');
+  assert.equal(app.state.module.exports[0].name, 'sum');
+  assert.equal(nodes['demo-select'].value, 'sum');
+  assert.equal(nodes['trace-args'].value, '[10]');
+  assert.equal(app.state.trace.ok, true);
+  assert.equal(app.state.trace.results[0], 55);
+  assert.match(nodes['judge-proof'].textContent, /^PASS: parsed \d+ bytes into \d+ sections/);
+  assert.match(nodes['judge-proof'].textContent, /traced sum\(10\) through \d+ real instructions to 55/);
+  assert.match(nodes['judge-proof'].textContent, /Sandbox worker returned 55/);
+  assert.match(nodes['run-result'].textContent, /sum\(10\) returned 55/);
 });
 
 test('Sandboxed runner reports malformed parameters', async () => {

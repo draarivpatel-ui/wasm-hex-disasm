@@ -18,8 +18,16 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to inspector</a>
-  <header><h1>WebAssembly Hex Disassembler</h1></header>
+  <header>
+    <h1>WebAssembly Hex Disassembler</h1>
+    <p class="problem-statement">Security reviewers, educators and incident responders hurt when opaque WebAssembly binaries arrive without source; this offline inspector computes their byte layout, capabilities, call graph, fingerprint and bounded integer behavior before they are trusted.</p>
+  </header>
   <main id="main">
+    <section class="judge-demo" aria-labelledby="judge-demo-title">
+      <div class="section-heading"><h2 id="judge-demo-title">Judge proof in one click</h2><button type="button" id="judge-demo-run">Run 30s Judge Demo</button></div>
+      <p class="judge-copy">The showcase uses the bundled loop-and-branch module and reports only values computed in this page.</p>
+      <p id="judge-proof" class="judge-proof" aria-live="polite" aria-atomic="true">No judge run yet. The page still boots with its normal integer addition demonstration.</p>
+    </section>
     <section class="input-bench" aria-labelledby="input-title">
       <h2 id="input-title">Inspect a module</h2>
       <div class="input-controls">
