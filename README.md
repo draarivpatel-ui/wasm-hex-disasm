@@ -4,6 +4,8 @@ A local binary inspector, bounded LEB128 decoder, text disassembler, call graph 
 
 **Live demo:** [https://aariv.xyz/wasm-hex-disasm/](https://aariv.xyz/wasm-hex-disasm/)
 
+**Devpost submission:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
+
 ## Workbench
 
 - Load a local binary, paste hexadecimal byte pairs or choose one of three valid demonstration modules.
