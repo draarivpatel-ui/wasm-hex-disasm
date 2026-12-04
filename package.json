@@ -5,7 +5,7 @@
   "type": "module",
   "main": "src/wasm.mjs",
   "scripts": {
-    "test": "node --test test/analysis.test.mjs test/craft-regression.test.mjs test/hex-xss.test.mjs test/hygiene.test.cjs test/l568-hardening.test.mjs test/l568-ui-hardening.test.mjs test/ui-extra.test.mjs test/ui.test.mjs test/wasm-extra.test.mjs test/wasm.test.mjs"
+    "test": "node --test test/analysis.test.mjs test/craft-regression.test.mjs test/hex-xss.test.mjs test/hygiene.test.cjs test/social-metadata.test.mjs test/l568-hardening.test.mjs test/l568-ui-hardening.test.mjs test/ui-extra.test.mjs test/ui.test.mjs test/wasm-extra.test.mjs test/wasm.test.mjs"
   },
   "license": "MIT"
 }
